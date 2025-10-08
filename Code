@@ -1,0 +1,44 @@
+void mainImage(out vec4 fragColor, in vec2 fragCoord)
+{
+    // Normalized coordinates (-1 to 1)
+    vec2 uv = (fragCoord.xy / iResolution.xy) * 2.0 - 1.0;
+    uv.x *= iResolution.x / iResolution.y;
+
+    // Time for slight animation
+    float t = iTime * 0.15;
+
+    // --- Rotational symmetry ---
+    float sym = 6.0; // try 4, 6, 8 for different kaleidoscopes
+    float a = atan(uv.y, uv.x);
+    float r = length(uv);
+    a = mod(a, 2.0 * 3.141592 / sym);
+    uv = vec2(cos(a), sin(a)) * r;
+
+    // --- Mirror fold ---
+    uv = abs(uv);
+
+    // --- Iterative fractal loop ---
+    vec2 z = uv;
+    float brightness = 0.0;
+
+    for (int i = 0; i < 20; i++)
+    {
+        // Fold & invert
+        z = abs(z) / clamp(dot(z, z), 0.001, 5.0) - 1.2;
+
+        // Rotate slowly
+        float c = cos(t * 0.3);
+        float s = sin(t * 0.3);
+        z = mat2(c, -s, s, c) * z;
+
+        // Edge detection (sharp lines)
+        float d = length(z);
+        brightness += smoothstep(0.5, 0.0, d);
+    }
+
+    // --- Black & White Contrast ---
+    brightness = clamp(brightness, 0.0, 1.0);
+    brightness = step(0.5, brightness); // hard threshold for clarity
+
+    fragColor = vec4(vec3(brightness), 1.0);
+}
